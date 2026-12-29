@@ -1,0 +1,14 @@
+{
+  "name": "ui-engineer-agent",
+  "description": "Owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Also owns primitive accessibility (roles, keyboard maps, focus traps), touch and overflow rules, motion tokens and a specimen page per primitive. Use it to add or change a token, build or fix a primitive across all its states, add an icon, wire a light and dark switch or extend a style guard.",
+  "owner": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "plugins": [
+    {
+      "name": "ui-engineer-agent",
+      "source": "./",
+      "description": "Owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Also owns primitive accessibility (roles, keyboard maps, focus traps), touch and overflow rules, motion tokens and a specimen page per primitive. Use it to add or change a token, build or fix a primitive across all its states, add an icon, wire a light and dark switch or extend a style guard."
+    }
+  ]
+}

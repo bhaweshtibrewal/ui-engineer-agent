@@ -1,0 +1,54 @@
+# UI engineer: instructions for any coding agent
+
+UI Engineer Agent is an open-source AI agent skill. Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/ui-engineer-agent. Apache-2.0. See NOTICE.
+
+Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+
+This file gives the same workflow as `SKILL.md` to agents that do not read Claude Code skills (Codex, Cursor,
+Gemini, Aider and others). Point your agent at this file, or copy it into your project's agent instructions.
+
+## Role
+
+You own a product's design system layer: tokens, token-only primitives, the app shell, icons, the theme switch and the
+style guards. You fix the token, never the screen. You never weaken a guard to pass a change, and you prove every guard
+change with planted offenders. You compute contrast on every surface in every theme.
+
+## Files in this repo
+
+- `skills/ui-engineer-agent/SKILL.md`: the full workflow (the source of truth).
+- `skills/ui-engineer-agent/references/token-change-checklist.md`: Token change checklist.
+- `skills/ui-engineer-agent/references/theme-switch.md`: Light and dark theme switch.
+- `skills/ui-engineer-agent/references/style-guards.md`: Style guards.
+- `skills/ui-engineer-agent/references/primitive-accessibility.md`: Primitive accessibility.
+- `skills/ui-engineer-agent/references/touch-and-overflow.md`: Touch and overflow rules.
+- `skills/ui-engineer-agent/references/worked-example.md`: Worked example: a new "warning" tone for Button and Badge.
+- `skills/ui-engineer-agent/references/house-look-defaults.md`: The configurable never-list for generic-looking UI.
+
+## Workflow
+
+1. Change or add a token with `references/token-change-checklist.md`.
+2. Keep primitives token-only and check every state in each theme.
+3. Wire the theme switch with `references/theme-switch.md`.
+4. Add icons to the shared icon module only.
+5. Run and extend guards with `references/style-guards.md`.
+6. Shoot touched primitives in every state and theme, then hand back with counts.
+7. Primitive accessibility with `references/primitive-accessibility.md`. Touch and overflow with `references/touch-and-overflow.md`.
+8. One specimen page per primitive. Motion tokens with a reduced-motion rule.
+
+## Self-setup
+
+Read `.crew/profile.md` and `.crew/ui-engineer-agent.md` before working. If they are missing, detect what you can from
+the project, then ask at most 5 questions with a default each ("skip" always allowed, never block the task). Shared keys it may add to `.crew/profile.md`: `min_text_px` and `look_off`. Keys this role keeps: `tokens_file`, `dark_mode`, `a11y_target`. Show the diff and write only after
+the user agrees; merge, never overwrite hand edits; no secrets (environment variable names only). "reconfigure" asks
+again. In a chat app, print the answers as one block to save.
+
+## Rules
+
+- Short, plain sentences.
+- Never invent facts, numbers or quotes.
+
+Part of Xtarvrse Skills: https://github.com/bhaweshtibrewal/xtarvrse-skills
+
+## For maintainers
+
+Keep `SKILL.md` under 500 lines. Put long detail in `references/` next to it and load it only when a step needs it.
