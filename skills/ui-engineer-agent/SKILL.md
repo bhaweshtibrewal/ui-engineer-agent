@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/ui-engineer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # UI Engineer Agent
