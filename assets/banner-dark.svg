@@ -120,27 +120,27 @@
 <line x1="1025.1" y1="147.8" x2="937.2" y2="107.1" stroke="#6EA8FE" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1062.3" y1="291.6" x2="1025.1" y2="147.8" stroke="#6EA8FE" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1062.3" y1="291.6" x2="906.2" y2="248.8" stroke="#6EA8FE" stroke-opacity="0.35" stroke-width="1.2"/>
-<circle cx="1102.4" cy="134.3" r="20" fill="url(#halo)"/>
+<circle cx="1102.4" cy="134.3" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="1102.4" cy="134.3" r="4.2" fill="#6EA8FE"/>
-<circle cx="1102.4" cy="134.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="906.2" cy="248.8" r="20" fill="url(#halo)"/>
+<circle cx="1102.4" cy="134.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="906.2" cy="248.8" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="906.2" cy="248.8" r="4.2" fill="#6EA8FE"/>
-<circle cx="906.2" cy="248.8" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="1159.3" cy="149.3" r="20" fill="url(#halo)"/>
+<circle cx="906.2" cy="248.8" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="1159.3" cy="149.3" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="1159.3" cy="149.3" r="4.2" fill="#6EA8FE"/>
-<circle cx="1159.3" cy="149.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="937.2" cy="107.1" r="20" fill="url(#halo)"/>
+<circle cx="1159.3" cy="149.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="937.2" cy="107.1" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="937.2" cy="107.1" r="4.2" fill="#6EA8FE"/>
-<circle cx="937.2" cy="107.1" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="886.2" cy="78.3" r="20" fill="url(#halo)"/>
+<circle cx="937.2" cy="107.1" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="886.2" cy="78.3" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="886.2" cy="78.3" r="4.2" fill="#6EA8FE"/>
-<circle cx="886.2" cy="78.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="1025.1" cy="147.8" r="20" fill="url(#halo)"/>
+<circle cx="886.2" cy="78.3" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="1025.1" cy="147.8" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="1025.1" cy="147.8" r="4.2" fill="#6EA8FE"/>
-<circle cx="1025.1" cy="147.8" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
-<circle cx="1062.3" cy="291.6" r="20" fill="url(#halo)"/>
+<circle cx="1025.1" cy="147.8" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
+<circle cx="1062.3" cy="291.6" r="20" fill="#6EA8FE" fill-opacity=".14"/>
 <circle cx="1062.3" cy="291.6" r="4.2" fill="#6EA8FE"/>
-<circle cx="1062.3" cy="291.6" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".45"/>
+<circle cx="1062.3" cy="291.6" r="9" fill="none" stroke="#6EA8FE" stroke-opacity=".5"/>
 <circle cx="1244.0" cy="42.6" r="1.0" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="489.4" cy="225.1" r="0.8" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="776.7" cy="385.7" r="0.5" fill="#7C776E" fill-opacity=".5"/>
@@ -204,9 +204,9 @@
 <rect width="1280" height="400" fill="url(#fade)"/>
 </g>
 <rect x=".5" y=".5" width="1279" height="399" rx="18" fill="none" stroke="#2A2A31"/>
-<rect x="56" y="52" width="323" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
+<rect x="56" y="52" width="449" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
 <circle cx="73" cy="67" r="4.5" fill="#6EA8FE"/>
-<text x="87" y="72" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">XTARVRSE SKILLS  ·  ENGINEERING</text>
+<text x="87" y="72" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">BHAWESH TIBREWAL  ·  AI AGENT  ·  ENGINEERING</text>
 <text x="53" y="189" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.8" fill="#F6F3EC">UI Engineer Agent</text>
 <text x="56" y="236" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#B9B4AA">Own the design system layer: tokens, primitives and guards</text>
 <rect x="56.5" y="303.5" width="526" height="41" rx="20" fill="#15151A" stroke="#2A2A31"/>
