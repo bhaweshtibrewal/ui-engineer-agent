@@ -2,10 +2,10 @@
 
 > UI Engineer Agent: AI design system engineer, an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Free under Apache-2.0.
 
-UI Engineer Agent is part of Xtarvrse Skills (https://github.com/bhaweshtibrewal/xtarvrse-skills).
+UI Engineer Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/ui-engineer-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.1.0. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.2.0. The skill file is the source of truth for the workflow.
 
 Self-setup: on first use it reads .crew/profile.md and .crew/ui-engineer-agent.md, detects what it can and asks at most 5 questions with defaults; "reconfigure" asks again.
 

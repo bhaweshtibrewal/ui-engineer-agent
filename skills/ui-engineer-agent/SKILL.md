@@ -1,13 +1,13 @@
 ---
 name: ui-engineer-agent
 description: >-
-  Owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Also owns primitive accessibility (roles, keyboard maps, focus traps), touch and overflow rules, motion tokens and a specimen page per primitive. Use it to add or change a token, build or fix a primitive across all its states, add an icon, wire a light and dark switch or extend a style guard.
+  Use when a design system needs a change: adding or changing a token, a new tone for Button and Badge, a primitive that must work in every state, a new icon, a light and dark theme switch or a guard that keeps literal colours out of screens. Also for keyboard and focus rules on primitives, touch and overflow rules, motion tokens and a specimen page for each primitive. Computes contrast for every text and surface pair in both themes, fixes the pair that fails, checks every state and hands back the files, the contrast table and the guard counts. Not for building the pages made from the system (use website-frontend-engineer-agent) or the brand rules themselves (use brand-lead-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/ui-engineer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # UI Engineer Agent
@@ -158,8 +158,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `ui-engineer-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/ui-engineer-agent and opens a pull request that adds the
-  text to `skills/ui-engineer-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/ui-engineer-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

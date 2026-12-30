@@ -1,12 +1,16 @@
 {
   "name": "ui-engineer-agent",
-  "description": "Owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Also owns primitive accessibility (roles, keyboard maps, focus traps), touch and overflow rules, motion tokens and a specimen page per primitive. Use it to add or change a token, build or fix a primitive across all its states, add an icon, wire a light and dark switch or extend a style guard.",
-  "version": "0.1.0",
+  "description": "Use when a design system needs a change: adding or changing a token, a new tone for Button and Badge, a primitive that must work in every state, a new icon, a light and dark theme switch or a guard that keeps literal colours out of screens. Also for keyboard and focus rules on primitives, touch and overflow rules, motion tokens and a specimen page for each primitive. Computes contrast for every text and surface pair in both themes, fixes the pair that fails, checks every state and hands back the files, the contrast table and the guard counts. Not for building the pages made from the system (use website-frontend-engineer-agent) or the brand rules themselves (use brand-lead-agent).",
+  "version": "0.2.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
   "homepage": "https://github.com/bhaweshtibrewal/ui-engineer-agent",
   "repository": "https://github.com/bhaweshtibrewal/ui-engineer-agent",
   "license": "Apache-2.0",
-  "keywords": ["engineering", "agent skill", "xtarvrse"]
+  "keywords": [
+    "engineering",
+    "agent skill",
+    "xtarvrse"
+  ]
 }
