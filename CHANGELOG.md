@@ -2,6 +2,12 @@
 
 All notable changes to UI engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- The page has a new title: "UI Engineer: keep every screen true to your design system". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.0
 
 - New: `scripts/literal_colours.py` lists every colour written straight into a screen, how often, where and which token it should
