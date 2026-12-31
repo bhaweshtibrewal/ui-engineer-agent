@@ -11,7 +11,7 @@
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.4.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/ui-engineer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.5.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/ui-engineer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
@@ -22,6 +22,21 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 **UI Engineer Agent** is a free, open-source AI agent skill. It owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
+
+**How many greys does your app have?** Point it at the source. It finds every colour written straight into a screen and names the
+token it should be:
+
+```text
+$ python3 scripts/literal_colours.py scripts/sample-app --tokens scripts/sample-app/tokens.css
+| #1e4fd8 (as background) | 1 | --accent (same) | scripts/sample-app/Bookings.tsx:8 |
+| #737373 (as text) | 1 | --text-muted (near, distance 1.4) | scripts/sample-app/Bookings.tsx:6 |
+| #fff (as text) | 1 | no text token. --bg has this colour but is for something else | scripts/sample-app/Bookings.tsx:8 |
+9 colours outside the tokens in 2 of 2 files read, 1 allowed by a note
+```
+
+Shortened. Run it inside `skills/ui-engineer-agent/`. `--max 40` holds today's count so it can only go down. A second script
+checks contrast in both themes and prints a colour that passes. They do not see colours built while the page runs, colours
+in pictures and which text really sits on which surface.
 
 <h3>Light and dark values together</h3>
 
@@ -60,24 +75,14 @@ Style guards count the screens that use a raw colour, before and after the chang
 <details>
 <summary><b>Everything it does, in full</b></summary>
 
-The skill covers the design system layer end to end:
-
-1. **Tokens.** Add or change a token with one definition per theme and a computed contrast table.
-2. **Primitives.** Keep them token-only with semantic props, and check every state in every theme.
-3. **Theme switch.** Light, dark and system with no flash on load and native controls that follow.
-4. **Icons.** One shared icon set, coloured by tokens.
-5. **Guards.** Run and extend style guards, proven with planted offenders.
-6. **Accessibility and touch.** Roles, keyboard maps and focus traps per primitive; tap popovers, no clipped labels, no
-   overflow.
-7. **Specimen pages and motion tokens.** One specimen page per primitive and reduced-motion rules for every duration.
-8. **Hand back.** Contrast table, guard counts and state-by-theme shots.
-9. **House-look defaults.** A configurable never-list: no edge strips, no trend effects, one plain sans and readable
-   text sizes.
-10. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/ui-engineer-agent.md`, detects what it can and
-    asks at most 5 questions with defaults (never a secret, never over your edits).
-
-The `references/` folder holds the token change checklist, the theme switch guide, how to write and prove style guards,
-primitive accessibility, touch and overflow rules and one worked example.
+1. **Colours outside the tokens.** `literal_colours.py` lists each one, how often, where and the token to use.
+2. **A limit that only goes down.** `--max` keeps new ones out while you clean the old ones.
+3. **Contrast by computation.** `contrast.py` checks every text on every surface in both themes and prints a colour that passes.
+4. **Tokens.** One name per job and one value per theme, with a checklist.
+5. **Components.** Every state in both themes, role, keys and focus per component.
+6. **Theme switch.** Light and dark without a flash, under a strict security policy too.
+7. **Touch and long labels.** The longest real label in the narrowest place at 390 px.
+8. **Guards you can trust.** Planted offenders that must fire and real patterns that must pass.
 
 </details>
 
@@ -110,29 +115,27 @@ Setup lines for other clients are in the [MCP server README](https://github.com/
 
 ## First run
 
-Install it and ask for a task. The first time, it looks for `.crew/profile.md` (facts every crew member shares) and
-`.crew/ui-engineer-agent.md` (this role's answers). If they are missing it detects what it can from your project, asks
-at most 5 short questions with a default for each and shows what it will save before saving it. Say "skip" to use the
-defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a secret (only the
-name of an environment variable) and never overwrites a line you edited.
+It runs both scripts on your project and shows the result before any question. Then it reads `.crew/profile.md` (shared by
+every crew member) and `.crew/ui-engineer-agent.md` if they exist, asks at most 3 short questions with defaults and offers to
+save the answers. Say "skip" to use the defaults or "reconfigure" later. It never stores a secret (only the name of an
+environment variable) and never overwrites a line you edited.
 
 ## How it works
 
-1. The skill is one folder: `skills/ui-engineer-agent/SKILL.md` plus 6 reference files that load only when a step needs them.
+1. The skill is one folder: `skills/ui-engineer-agent/SKILL.md`, two scripts with a sample app and reference files that load only
+   when a step needs them.
 2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
-3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is plain Markdown: no binary, no background process and no account.
+3. It gives a first result, then asks only for what is missing.
+4. The scripts are Python (standard library, no network) and change nothing. No binary, no background process and no account.
 
 ## Rules it follows
 
 From `SKILL.md`, word for word:
 
-- Work in short, plain sentences.
-- Ask only what you need. If the card is clear, go ahead and say what you assumed.
-- Never invent facts, numbers or quotes.
-- Fix the token, never the screen. If a screen looks wrong in a theme, the token or primitive is wrong.
-- A guard is never loosened so a change can get through. Guard changes need their own card, plus proof that every old offender is still caught.
-- Change the design doc and the code together. Cite files for every claim.
+- Fix the token, never the screen. If a screen looks wrong in one theme, the token or the component is wrong.
+- A proposal is not a swap. Look at what the colour does (text, surface, line, warning) before you use the token beside it.
+- One name per job, one value per theme. The name says the job (`--text-muted`), not the colour.
+- A guard is never loosened so a change can get through.
 
 </details>
 
@@ -286,6 +289,8 @@ Installer commands change between versions. If one fails, check it against your 
 skills/ui-engineer-agent/SKILL.md          the workflow (Agent Skills format)
 skills/ui-engineer-agent/references/       playbooks, templates and checklists
 skills/ui-engineer-agent/references/house-look-defaults.md   reference
+skills/ui-engineer-agent/scripts/   the two scripts and a sample app
+tests/                            plain-assert tests (python3 tests/run_all.py)
 AGENTS.md                         the same workflow for other agents
 tools/check_repo.py               lint: leaks, ids, contact details, house style
 .claude-plugin/plugin.json        plugin manifest
@@ -304,6 +309,7 @@ CITATION.cff                      how to cite this repo
 export CHECK_BANNED_WORDS=path/to/banned-words.txt   # your own private list, one word per line, never committed
 python3 tools/check_repo.py --generic   # --generic: the video-study checks (post ids, view counts, captions) are off
 gitleaks detect --source .
+python3 tests/run_all.py   # the tests: standard library only, no network
 pip install skills-ref && agentskills validate skills/ui-engineer-agent   # the skills-ref package installs agentskills
 ```
 

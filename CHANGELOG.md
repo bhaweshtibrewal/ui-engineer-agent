@@ -2,6 +2,15 @@
 
 All notable changes to UI engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/literal_colours.py` lists every colour written straight into a screen, how often, where and which token it should
+  be. `--max` holds today's count, so it can only go down.
+- New: `scripts/contrast.py`, the crew's contrast check with inherited dark values, hsl and oklch. It prints a colour that
+  passes and names what it could not read. Before, this agent promised computed contrast and shipped no script for it.
+- New: a sample app and a worked example made by running both. Tests included, and CI runs them.
+- `SKILL.md` is shorter and gives a first result before it asks.
+
 ## v0.4.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.
