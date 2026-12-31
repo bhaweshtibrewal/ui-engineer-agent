@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="UI Engineer Agent: Own the design system layer: tokens, primitives and guards. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="UI Engineer Agent: Find every colour written straight into your screens and the token it should be. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # UI Engineer Agent: AI design system engineer
 
-<h3>Add a colour tone to your design system and see the contrast checked in both themes.</h3>
+<h3>Find every colour written straight into your screens and the token it should be.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="From the worked example: a dark theme text colour fails contrast on a raised surface, then the colour that passes." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of literal_colours.py on an invented booking app: nine colours sit outside the tokens, each with its file, line and the token to use." width="100%"></picture></p>
 
 </div>
 
@@ -23,17 +23,25 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
-<h3>Light and dark values together</h3>
+<h3>The grey that fails in the dark</h3>
 
-<img align="right" src="assets/row-1.svg" alt="Light and dark values together: quoted from the worked example" width="470">
+<img align="right" src="assets/row-1.svg" alt="The grey that fails in the dark: a captured run" width="470">
 
-Each new token is defined for both themes at once, so the dark theme is never an afterthought.
+A second script checks every text colour on every surface and prints one that passes.
+
+<br clear="all">
+
+<h3>Each colour gets a decision</h3>
+
+<img align="right" src="assets/row-2.svg" alt="Each colour gets a decision: quoted from the worked example" width="470">
+
+A near match is not swapped blindly. You see what the colour does first.
 
 <br clear="all">
 
 <h3>Every state, not only the default</h3>
 
-<img align="right" src="assets/row-2.svg" alt="Every state, not only the default: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="Every state, not only the default: quoted from the worked example" width="470">
 
 Hover, focus, active, disabled and error are checked in both themes. The aria roles stay unchanged.
 
@@ -41,17 +49,9 @@ Hover, focus, active, disabled and error are checked in both themes. The aria ro
 
 <h3>Long labels do not clip</h3>
 
-<img align="right" src="assets/row-3.svg" alt="Long labels do not clip: quoted from the worked example" width="470">
+<img align="right" src="assets/row-4.svg" alt="Long labels do not clip: quoted from the worked example" width="470">
 
 The longest real label is tried at a phone width, and the toolbar is allowed to wrap before it ships.
-
-<br clear="all">
-
-<h3>No literal colours slip in</h3>
-
-<img align="right" src="assets/row-4.svg" alt="No literal colours slip in: quoted from the worked example" width="470">
-
-Style guards count the screens that use a raw colour, before and after the change.
 
 <br clear="all">
 
@@ -71,10 +71,20 @@ Style guards count the screens that use a raw colour, before and after the chang
 
 </details>
 
-## What the script does not do
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
 
-`literal_colours.py` and `contrast.py` do not see colours built while the page runs, colours in pictures and which text really sits on
-which surface. `--max 40` holds today's count of colours, so it can only go down.
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/ui-engineer-agent
+cd ui-engineer-agent/skills/ui-engineer-agent/scripts/sample-app
+python3 ../literal_colours.py . --tokens tokens.css
+python3 ../contrast.py tokens.css --suggest | tail -3
+```
+
+</details>
 
 ## Quick install
 
@@ -157,6 +167,16 @@ Check every state of Button, Input and Select in both themes and fix any that fa
 Extend our no-literal-colours guard to catch inline box-shadow, and prove it with planted offenders.
 Make our Dialog and Menu primitives keyboard accessible and add a specimen page for each.
 ```
+
+</details>
+
+<details>
+<summary><b>What it does not do</b></summary>
+
+## What the script does not do
+
+`literal_colours.py` and `contrast.py` do not see colours built while the page runs, colours in pictures and which text really sits on
+which surface. `--max 40` holds today's count of colours, so it can only go down.
 
 </details>
 
