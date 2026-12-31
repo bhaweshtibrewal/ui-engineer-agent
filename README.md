@@ -23,21 +23,6 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
-**How many greys does your app have?** Point it at the source. It finds every colour written straight into a screen and names the
-token it should be:
-
-```text
-$ python3 scripts/literal_colours.py scripts/sample-app --tokens scripts/sample-app/tokens.css
-| #1e4fd8 (as background) | 1 | --accent (same) | scripts/sample-app/Bookings.tsx:8 |
-| #737373 (as text) | 1 | --text-muted (near, distance 1.4) | scripts/sample-app/Bookings.tsx:6 |
-| #fff (as text) | 1 | no text token. --bg has this colour but is for something else | scripts/sample-app/Bookings.tsx:8 |
-9 colours outside the tokens in 2 of 2 files read, 1 allowed by a note
-```
-
-Shortened. Run it inside `skills/ui-engineer-agent/`. `--max 40` holds today's count so it can only go down. A second script
-checks contrast in both themes and prints a colour that passes. They do not see colours built while the page runs, colours
-in pictures and which text really sits on which surface.
-
 <h3>Light and dark values together</h3>
 
 <img align="right" src="assets/row-1.svg" alt="Light and dark values together: quoted from the worked example" width="470">
@@ -85,6 +70,11 @@ Style guards count the screens that use a raw colour, before and after the chang
 8. **Guards you can trust.** Planted offenders that must fire and real patterns that must pass.
 
 </details>
+
+## What the script does not do
+
+`literal_colours.py` and `contrast.py` do not see colours built while the page runs, colours in pictures and which text really sits on
+which surface. `--max 40` holds today's count of colours, so it can only go down.
 
 ## Quick install
 
