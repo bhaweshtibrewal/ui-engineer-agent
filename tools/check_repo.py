@@ -16,9 +16,12 @@ XML and plist members read for names, paths, emails and phones (reported as file
 on the XML as written and with its tags taken out. Any other file that starts with a zip
 signature (.zip, .epub, .jar, whatever its extension) is opened the same way, and any other archive
 (gzip, so .tar.gz, 7z, rar, xz, bzip2 or zstd) is unreadable with its strings still scanned.
+A zip behind other bytes (at the end of an image, a zip app behind its first line) is found by its
+end record and opened as well, on top of the checks its file gets for its own type. Only stored and deflated members
+are unpacked: one packed any other way (bzip2, LZMA, zstd) is unreadable.
 Every zip, nested ones too, also gets the strings scan over its raw bytes (so the archive comment,
 member comments, extra fields and member names are read) and each member name gets the path and
-email checks. A file with a text type that holds a zip is unreadable and is still opened and read.
+email checks. So do the raw bytes of a text file that holds NUL bytes or a UTF-16 mark. A file with a text type that holds a zip is unreadable and is still opened and read.
 A file with a known binary signature
 (image, font, media) is read only by a strings scan for names, paths and emails;
 a two- or three-byte signature (MZ, BM, ID3) counts only when the header behind it holds up.
@@ -33,8 +36,8 @@ is reported as unreadable (a tracked file deleted from the work tree is not).
 Each top-level file has ONE running budget (256 MB unpacked, 5000 archive members, 100000 plist
 nodes) shared by its PNG text chunks and pixels, its office members (directory entries included)
 and any archive nested inside them; over it the file is unreadable. An inflate error, a stream
-that does not end or a size cap hit is unreadable too; what inflated before that is still
-scanned. A member that starts with a zip signature is opened as a nested archive whatever its
+that does not end, a size cap hit or a PNG that is not whole (a chunk cut short, no IEND, a damaged
+signature) is unreadable too; what inflated before that is still scanned. A member that starts with a zip signature is opened as a nested archive whatever its
 name says (one level down); a member that is another archive (gzip, 7z, rar, xz, bzip2 or zstd)
 is unreadable. A binary plist is walked once per shared object and its bytes values are sniffed
 like files; its raw bytes get the strings scan too.
@@ -296,6 +299,19 @@ def other_archive(data: bytes) -> bool:
     return data.startswith(OTHER_ARCHIVES) or (data[:3] == b"BZh" and data[3:4].isdigit())
 
 
+def holds_zip(data: bytes) -> bool:
+    """True when a zip's end record sits where zipfile looks for it: the last 22 bytes plus the longest comment. Any
+    bytes may come before it (an image with a zip at its end, a zip app). zipfile.is_zipfile is not used: newer
+    Python versions say no to a damaged zip that older ones report, and here a zip that does not open is a hit."""
+    return b"PK\x05\x06" in data[-(22 + 0xFFFF):]
+
+
+def differs_from_text(data: bytes) -> bool:
+    """True for text that was not read from its bytes as they stand (UTF-16, NUL bytes taken out, a binary plist):
+    the reading may be wrong, so the raw bytes get the strings scan too. Plain UTF-8 has no NUL and no UTF-16 mark."""
+    return b"\0" in data or data[:2] in (b"\xff\xfe", b"\xfe\xff")
+
+
 class Budget:
     """One running budget per top-level file, shared by its PNG chunks, plist nodes, office members and the archives
     nested in them: what a file unpacks to counts against it, and over it the file is unreadable."""
@@ -340,6 +356,24 @@ RE_OXFORD = re.compile(r"[^,.;:!?()\n|]+,[^,.;:!?()\n|]+,\s+(and|or)\s", re.I)
 # The macOS home prefix stays case-sensitive: REST docs are full of a lower-case users/123. Windows paths take one backslash or two, any case.
 RE_PATH = re.compile("/" + "Users" + "/|/" + "home" + r"/[A-Za-z]|[A-Za-z]:\\{1,2}" + "[Uu][Ss][Ee][Rr][Ss]")
 RE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+MAIL_LOCAL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._%+-")
+
+
+def emails(text: str):
+    """The matches RE_EMAIL.finditer gives, found from each @ outwards. Searching from every character of a long run
+    with no @ behind it (raw bytes, one-line data) takes time that grows with the square of the run."""
+    pos, at = 0, text.find("@")
+    while at >= 0:
+        start = at
+        while start > pos and text[start - 1] in MAIL_LOCAL:
+            start -= 1
+        m = RE_EMAIL.match(text, start) if start < at else None
+        pos = m.end() if m else at + 1
+        if m:
+            yield m
+        at = text.find("@", pos)
+
+
 # A number after tel:, sms:, callto: or wa.me/ is a phone; after any other "/" or ":" it is an id (status/123...,
 # urn:li:activity:123...). A full stop that ends a sentence does not hide it; one between digits does.
 RE_PHONE = re.compile(r"(?:(?<=tel:)|(?<=sms:)|(?<=callto:)|(?<=wa\.me/)|(?<![\w.#/:-]))\+?\d[\d ()-]{8,}\d(?!\w|\.\d)", re.I)
@@ -398,7 +432,7 @@ def real_email(raw: str) -> bool:
     examples, and not held whole by one allow span on the raw line."""
     line, src = seen(raw)
     return any(not RESERVED_MAIL.search(m.group(0).rsplit("@", 1)[1]) and not _allowed(raw, src, *m.span())
-               for m in RE_EMAIL.finditer(line))
+               for m in emails(line))
 
 
 def has_path(raw: str) -> bool:
@@ -533,7 +567,7 @@ def _plist_strings(root, budget: Budget):
             out.append(obj)
         elif isinstance(obj, (bytes, bytearray)):
             obj = bytes(obj)
-            if not budget.take(len(obj)) or obj.startswith(ZIP_MAGIC) or other_archive(obj):
+            if not budget.take(len(obj)) or obj.startswith(ZIP_MAGIC) or other_archive(obj) or holds_zip(obj):
                 return None
             kind, payload = sniff(obj, "", budget)
             if kind == "text":
@@ -623,24 +657,26 @@ def _inflate(blob: bytes, budget: Budget, keep: bool = True, cap: int = OFFICE_M
 
 def _png_parts(data: bytes, budget: Budget):
     """(parts, ok): every PNG chunk but the compressed pixels (IDAT, fdAT), with text chunks inflated, plus anything
-    after IEND. parts is None when the chunk list does not hold up (then every byte is scanned); ok is False when a
-    text chunk or the pixels do not inflate whole within the file's budget."""
+    after IEND. ok is False when a text chunk or the pixels do not inflate whole within the file's budget and when the
+    chunk list does not hold up (a chunk cut short, no IEND): parts then holds what inflated so far plus every byte."""
     parts, pixels, pos, ok = [], [], 8, True
     while pos + 12 <= len(data):
         n, kind = struct.unpack_from(">I4s", data, pos)
         body = data[pos + 8:pos + 8 + n]
         if len(body) != n:
-            return None, True
+            break
         if kind == b"zTXt" and b"\0" in body:
             key, rest = body.split(b"\0", 1)
             text, good = _inflate(rest[1:], budget)
-            parts, ok = parts + [key, text], ok and good
+            parts += [key, text]
+            ok = ok and good
         elif kind == b"iTXt" and body.count(b"\0") >= 3:
             key, rest = body.split(b"\0", 1)  # keyword, then flag, method, language, translated keyword, text
             fields = rest[2:].split(b"\0", 2)
             if len(fields) == 3 and rest[:1] == b"\x01":
                 text, good = _inflate(fields[2], budget)
-                parts, ok = parts + [key, fields[0], fields[1], text], ok and good
+                parts += [key, fields[0], fields[1], text]
+                ok = ok and good
             else:
                 parts.append(body)
         elif kind == b"IDAT":
@@ -656,7 +692,7 @@ def _png_parts(data: bytes, budget: Budget):
             rest, good = _not_zlib(b"".join(pixels), budget)
             parts.append(rest)
             return parts, ok and good
-    return None, True
+    return parts + [data], False
 
 
 def _not_zlib(blob: bytes, budget: Budget) -> tuple[bytes, bool]:
@@ -708,10 +744,12 @@ def binary_text_source(data: bytes, budget: Budget) -> tuple[bytes, bool]:
     left out: its bytes are noise, and a three-letter word or an address shape turns up in it by chance. Every other
     part is kept (PNG text chunks inflated, JPEG EXIF, XMP and comments, anything after the end marker); other types,
     and files whose structure does not hold up, are read whole. ok is False (unreadable) when a compressed part does
-    not inflate whole within the file's budget."""
+    not inflate whole within the file's budget and when a PNG is not whole."""
     parts, ok = None, True
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         parts, ok = _png_parts(data, budget)
+    elif data.startswith(b"\x89PNG"):  # the rest of the signature is damaged: not a PNG any reader opens
+        ok = False
     elif data.startswith(b"\xff\xd8\xff"):
         parts = _jpeg_parts(data)
     return (data if parts is None else b"\n".join(parts)), ok
@@ -724,7 +762,7 @@ RE_PRINTABLE_RUN = re.compile("[^\x00-\x08\x0a-\x1f\x7f\ufffd]{4,}")
 def strings_hits(shown_rel: str, data: bytes) -> list[str]:
     """Names, paths and emails in what a strings dump of binary or unreadable bytes would show (NULs taken out, so
     UTF-16 names inside fonts are read too). Nothing of the bytes is ever printed."""
-    hits: list[str] = []
+    hits: dict[str, None] = {}  # in order, each once
     text = data.replace(b"\0", b"").decode("utf-8", "replace")
     for i, line in enumerate(text.splitlines(), 1):
         for m in RE_PRINTABLE_RUN.finditer(line):
@@ -733,10 +771,9 @@ def strings_hits(shown_rel: str, data: bytes) -> list[str]:
             secret = named or mentions_name(run)
             for kind, found in (("names", named), ("path", has_path(run)), ("email", real_email(run))):
                 if found:
-                    h = f"{shown_rel}:{i}: {kind}: " + ("[redacted]" if kind == "names" or secret else "(binary content)")
-                    if h not in hits:
-                        hits.append(h)
-    return hits
+                    hits[f"{shown_rel}:{i}: {kind}: "
+                         + ("[redacted]" if kind == "names" or secret else "(binary content)")] = None
+    return list(hits)
 
 
 def office_members(data: bytes, budget: Budget):
@@ -744,7 +781,8 @@ def office_members(data: bytes, budget: Budget):
     (over the file's budget, encrypted, damaged). Every member, directory entries included, is read and sniffed by
     its content, with its own name for the text-type rule, exactly like a file: kind is "text", "office" (a nested
     zip by its signature, such as the workbook behind a chart), "binary" or "unreadable" (another archive too). The
-    name never decides that a member is not read."""
+    name never decides that a member is not read. A member that is not stored or deflated is unreadable and is never
+    unpacked: one read of a bzip2 or LZMA stream can hand back far more than the size asked for (Python 3.9)."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             infos = z.infolist()
@@ -752,6 +790,9 @@ def office_members(data: bytes, budget: Budget):
                 return None
             out = []
             for info in infos:  # a directory entry can hold bytes too
+                if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                    out.append((info.filename, "unreadable", b"", b""))  # its packed bytes are in the zip's own scan
+                    continue
                 room = budget.room()
                 with z.open(info) as fh:
                     body = fh.read(room + 1)  # the size in the header can lie
@@ -908,17 +949,19 @@ def office_hits(shown_rel: str, data: bytes, budget: Budget, depth: int = 0) -> 
                 hits.append(f"{where}: unreadable: [redacted]")
             hits += office_hits(where, text, budget, depth + 1)
             continue
+        if holds_zip(raw):  # behind other bytes: opened too, then read as what it looks like
+            hits += office_hits(where, raw, budget, depth + 1)
         if kind == "binary":
             src, ok = binary_text_source(text, budget)
             if not ok:
-                hits.append(f"{where}: unreadable: a compressed part could not be fully read")
+                hits.append(f"{where}: unreadable: cut short, damaged or a compressed part could not be read whole")
             hits += strings_hits(where, src)
             continue
         if kind == "unreadable":
             hits.append(f"{where}: unreadable: [redacted]")
             hits += strings_hits(where, text)
             continue
-        if raw.startswith(b"bplist00"):
+        if differs_from_text(raw):
             hits += strings_hits(where, raw)
         if not text:
             continue
@@ -939,12 +982,12 @@ def office_hits(shown_rel: str, data: bytes, budget: Budget, depth: int = 0) -> 
             secret = named or i in secret_lines or mentions_name(raw) or mentions_name(bare)
             if named:
                 hits.append(f"{shown_rel}!{member}:{i}: names: [redacted]")
-            for kind, test, rx in (("path", has_path, RE_PATH), ("email", real_email, RE_EMAIL)):
+            for kind, test, find in (("path", has_path, RE_PATH.finditer), ("email", real_email, emails)):
                 where = next((t for t in (raw, bare) if test(t)), None)
                 if where is None:
                     continue
                 view = seen(where)[0]
-                m = rx.search(view)
+                m = next(iter(find(view)), None)
                 near = view[max(0, m.start() - 40):m.end() + 40] if m else ""  # XML lines are long: show the match
                 hits.append(f"{shown_rel}!{member}:{i}: {kind}: " + ("[redacted]" if secret else " ".join(near.split())))
             if has_phone(spaced):
@@ -1011,12 +1054,14 @@ def main() -> int:
                 scanned += 1
             hits += office_hits(shown_rel, data, budget)
             continue
+        if holds_zip(data):  # a zip behind other bytes: opened too, then read as what it looks like
+            hits += office_hits(shown_rel, data, budget)
         if other_archive(data):  # an archive the lint does not open (.tar.gz, .7z): a hit, its strings still read
             kind, text = "unreadable", data
         if kind == "binary":  # a known binary type: not counted as scanned, but its strings are read
             src, ok = binary_text_source(text or b"", budget)
             if not ok:
-                hits.append(f"{shown_rel}: unreadable: a compressed part could not be fully read")
+                hits.append(f"{shown_rel}: unreadable: cut short, damaged or a compressed part could not be read whole")
             hits += strings_hits(shown_rel, src)
             continue
         if kind == "unreadable":  # fail closed: a hit, never the bytes printed; its strings are read too
@@ -1024,7 +1069,7 @@ def main() -> int:
             hits += strings_hits(shown_rel, text or b"")
             continue
         scanned += 1
-        if data.startswith(b"bplist00"):  # its raw bytes too: a bytes value that is a known binary is read there
+        if differs_from_text(data):  # its raw bytes too: UTF-16 may be a wrong guess, a plist may hold a binary
             hits += strings_hits(shown_rel, data)
         suffix = entry.suffix.lower()
         # LICENSE, and a *.license file that really holds a licence text, keep their own punctuation
