@@ -21,7 +21,8 @@ import math
 import os
 import re
 import sys
-from collections import Counter
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location("contrast", Path(__file__).with_name("contrast.py"))
@@ -42,6 +43,15 @@ PALETTE = re.compile(rf"(?<![\w-])((?:text|bg|border(?:-[trblxyse])?|ring(?:-off
 
 DELIM = re.compile(r"[;}]|(?<!#)\{")  # where a CSS declaration or selector begins and ends
 NO_COLOUR = re.compile(r"\s*(?:font|animation|grid|content|transition|will-change|counter|quotes|list-style|container|view-transition)", re.I)
+AT_RULE = re.compile(r"\s*@")
+FUNCS, HEXES, NAMED = re.compile(FUNC, re.I), re.compile(HEX), re.compile(rf"(?<![\w#$@.-])(?:{NAMES})(?![\w-])", re.I)
+# What makes a # an id or an address and no colour: each holds from the end of its group 1 to the next stop character.
+LINK = re.compile(r"((?<![A-Za-z0-9_])(?:href|to|id|for|xlink:href|aria-\w+)\s*=)\s*[{\"'`]*")
+LINK_END, QUOTE = re.compile(r"[\"'`\s]"), re.compile(r"[\"'`]")
+QUERY = re.compile(r"((?:querySelector|closest|matches|\$)\w*\([\"'`])")
+URL_OR_ENTITY = re.compile(r"url\([\"']?$|&$")
+VALUE = re.compile(r"(gradient|shadow|solid|dashed|dotted)")  # a colour may follow, up to the next quote
+BREAK, BACKGROUND = re.compile(r"[;{\s\"'`]"), re.compile("background", re.I)
 
 
 def blank(m):
@@ -59,36 +69,67 @@ def strip_comments(text, css, scss=False):
     return re.sub(r"url\(\s*([\"']?)data:.*?\1\s*\)", blank, text, flags=re.S)
 
 
+def spans(opener, stop, line):
+    """Where each opener ends, and the first stop character after it. One walk over the line, however many openers."""
+    begins, ends, end = [], [], -1
+    for m in opener.finditer(line):
+        if m.end() > end:
+            s = stop.search(line, m.end())
+            end = s.start() if s else len(line)
+        begins.append(m.end(1))
+        ends.append(end)
+    return begins, ends
+
+
+def inside(span, at):
+    i = bisect_right(span[0], at) - 1
+    return i >= 0 and at <= span[1][i]
+
+
 def literals(line, css, above="", ends_in=""):
     """[(literal, role)] on one line. role is text, surface or ''. above: what stands before this line in the same CSS
-    declaration. ends_in: the ; { or } that comes first after this line."""
-    out, taken = [], []
-    pats = [re.compile(FUNC, re.I), re.compile(HEX)]
-    if css:
-        pats.append(re.compile(rf"(?<![\w#$@.-])(?:{NAMES})(?![\w-])", re.I))
-    for pat in pats:
-        for m in pat.finditer(line):
-            a, before = m.start(), line[:m.start()]
-            if any(x <= a < y for x, y in taken) or "var(" in m.group(0):
+    declaration, so it holds no ; { or }. ends_in: the ; { or } that comes first after this line.
+    Minified CSS is one line with thousands of colours: index the line once, never copy or search it again per colour."""
+    out, taken = [], set()
+    found = [(pat, m) for pat in ((FUNCS, HEXES, NAMED) if css else (FUNCS, HEXES)) for m in pat.finditer(line)]
+    if found:
+        full, off = above + line, len(above)
+        cuts = [m.start() for m in DELIM.finditer(full, off)]
+        breaks = [m.start() for m in BREAK.finditer(line)]
+        backgrounds = [m.start() for m in BACKGROUND.finditer(line)]
+        links, queries = spans(LINK, LINK_END, line), spans(QUERY, QUOTE, line)
+        values = ([], []) if css else spans(VALUE, QUOTE, line)
+    for pat, m in found:
+        a = m.start()
+        if a in taken or "var(" in m.group(0):
+            continue
+        if css and pat is not FUNCS:
+            i, here = bisect_left(cuts, off + a), off + a
+            start = cuts[i - 1] + 1 if i else 0  # the declaration is full[start:here]
+            if full.find(":", start, here) < 0 or (full[cuts[i]] if i < len(cuts) else ends_in) == "{" and not AT_RULE.match(full, start, here):
+                continue  # an id selector such as #fade
+            if m.group(0)[0] != "#" and NO_COLOUR.match(full, start, here):
+                continue  # a font, an animation or an area with the name of a colour
+        if m.group(0)[0] == "#":
+            if inside(links, a) or inside(queries, a) or URL_OR_ENTITY.search(line, max(0, a - 5), a):
                 continue
-            if css and pat is not pats[0]:
-                decl, end = DELIM.split(above + before)[-1], DELIM.search(line, m.end())
-                if ":" not in decl or (end.group(0) if end else ends_in) == "{" and not decl.lstrip().startswith("@"):
-                    continue  # an id selector such as #fade
-                if m.group(0)[0] != "#" and NO_COLOUR.match(decl):
-                    continue  # a font, an animation or an area with the name of a colour
-            if m.group(0)[0] == "#":
-                if re.search(r"(?<![A-Za-z0-9_])(?:href|to|id|for|xlink:href|aria-\w+)\s*=\s*[{\"'`]*[^\"'`\s]*$|url\([\"']?$|(?:querySelector|closest|matches|\$)\w*\([\"'`][^\"'`]*$|&$", before):
-                    continue
-                if not css and not re.search(r"[\"'`\[(:,_]\s*$|(?:gradient|shadow|solid|dashed|dotted)[^\"'`]*$", before):
+            if not css and not inside(values, a):
+                e = a
+                while e and line[e - 1].isspace():
+                    e -= 1
+                last = line[e - 1] if e else " "
+                if last not in "\"'`[(:,_" or last in "(,_" and m.group(0)[1:].isdigit() and len(m.group(0)) < 7:
                     continue  # "ticket #1234" in running text
-                if not css and m.group(0)[1:].isdigit() and len(m.group(0)) < 7 and not re.search(
-                        r"[\"'`\[:]\s*$|(?:gradient|shadow|solid|dashed|dotted)[^\"'`]*$", before):
-                    continue
-            decl = re.split(r"[;{\s\"'`]", before.rstrip("[ :\"'`"))[-1].lower()
-            role = "surface" if re.search(r"background|bg-?$|bg-\[?$", decl) else "text" if re.search(r"(?<!-)color$|text-?$", decl) else ""
-            taken.append((a, m.end()))
-            out.append((m.group(0), role))
+        e = a
+        while e and line[e - 1] in "[ :\"'`":
+            e -= 1
+        i = bisect_left(breaks, e)
+        start = breaks[i - 1] + 1 if i else 0  # the property or attribute is line[start:e]
+        i, tail = bisect_left(backgrounds, start), line[max(start, e - 6):e].lower()
+        surface = i < len(backgrounds) and backgrounds[i] + len("background") <= e or re.search(r"bg-?$", tail)
+        role = "surface" if surface else "text" if re.search(r"(?<!-)color$|text-?$", tail) else ""
+        taken.update(range(a, m.end()))
+        out.append((m.group(0), role))
     out += [(m.group(1), "class") for m in PALETTE.finditer(line)]
     return out
 
@@ -191,8 +232,11 @@ def main(argv=None):
     counts = Counter((lit, role) for lit, role, _ in hits)
     if counts:
         print("| Colour | Times | Use instead | Where |\n|---|---|---|---|")
+    places = defaultdict(list)
+    for lit, role, w in hits:
+        places[lit, role].append(w)
     for (lit, role), n in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
-        where = [w for l, r, w in hits if (l, r) == (lit, role)]
+        where = places[lit, role]
         more = "" if a.all or n <= 3 else f" and {n - 3} more"
         used = f"{lit} ({'as text' if role == 'text' else 'as background'})" if role in ("text", "surface") else lit
         print(f"| {used} | {n} | {nearest(lit, role, tokens) if a.tokens or role == 'class' else 'give --tokens to see'} "

@@ -1,7 +1,7 @@
 {
   "name": "ui-engineer-agent",
   "description": "Use when a design system needs a change or screens have drifted from it: finding every colour written straight into a screen and the token it should be, adding or changing a token, a new tone for Button and Badge, a primitive that must work in every state, a new icon, a light and dark theme switch or a guard that keeps literal colours out of screens. Also for keyboard and focus rules on primitives, touch and overflow rules, motion tokens and a specimen page for each primitive. Computes contrast for every text and surface pair in both themes with a script, prints a colour that passes and hands back the files, the contrast table and the guard counts. Not for building the pages made from the system (use website-frontend-engineer-agent) or the brand rules themselves (use brand-lead-agent).",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

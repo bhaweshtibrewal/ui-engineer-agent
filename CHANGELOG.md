@@ -2,6 +2,11 @@
 
 All notable changes to UI engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+- `literal_colours.py` is fast on minified CSS. One line with 4,000 rules took more than two minutes and now takes under a second. What it finds and prints is the same as before.
+- Two new tests stop with an error when a long line takes more than 15 seconds.
+
 ## v0.5.3
 
 - `literal_colours.py` reads a value that runs over several lines. Before, every colour in a gradient or shadow written on its own line was missed without a word.

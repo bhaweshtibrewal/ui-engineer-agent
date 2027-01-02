@@ -17,7 +17,7 @@ def run(files, *flags, tokens=TOKENS):
             data = body if isinstance(body, bytes) else body.encode()
             (d / "src" / name).write_bytes(data)
         r = subprocess.run([sys.executable, "-I", str(SKILL / "scripts/literal_colours.py"), "src", "--tokens", "tokens.css", *flags],
-                           capture_output=True, text=True, cwd=d)
+                           capture_output=True, text=True, cwd=d, timeout=15)
         assert "Traceback" not in r.stderr, r.stderr
         return r.returncode, r.stdout + r.stderr
 
@@ -104,3 +104,15 @@ def test_every_css_colour_name_is_found_but_not_in_a_font_name():
 def test_palette_classes_for_one_side():
     code, out = run({"c.tsx": '<i className="border-t-red-500 border-x-white divide-y-gray-200 ring-offset-white border-t-2" />'})
     assert all(x in out for x in ("border-t-red-500", "border-x-white", "ring-offset-white")) and "border-t-2" not in out, out
+
+
+def test_one_long_minified_line_is_read_in_time():
+    css = "".join(f".c{i}{{color:#{i:03x};background:linear-gradient(#fff,#{i:03x});border:1px solid red}}" for i in range(4000))
+    code, out = run({"a.css": css + "a:hover #fade{gap:0}"})  # run() gives up after 15 seconds
+    assert code == 1 and "| red | 4000 |" in out and "16000 colours" in out, out[-300:]
+
+
+def test_one_long_list_of_colours_is_read_in_time():
+    for name, body in (("a.css", ".a{--x:" + "#fff " * 30000 + "}"), ("b.css", ".a{--x:" + "#fff," * 30000 + "}"), ("c.js", 'x="solid ' + "#fff," * 30000 + '"')):
+        code, out = run({name: body})
+        assert code == 1 and "30000 colours" in out, (name, out[-300:])
