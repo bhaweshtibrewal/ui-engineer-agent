@@ -1,5 +1,5 @@
 {
-  "description": "UI Engineer Agent: AI design system engineer, a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Apache-2.0.",
+  "description": "UI Engineer Agent: AI design system engineer, a free, open-source AI agent skill for any AI assistant or agent. It owns the design system layer of a web product: design tokens, token-only primitives, the app shell, icons, the theme switch and the automated guards that keep literal colours out of screens. Apache-2.0.",
   "homepage": "https://bhaweshtibrewal.com/ai-agents/ui-engineer-agent/",
   "topics": [
     "design-system",
@@ -12,16 +12,13 @@
     "frontend",
     "ui-engineering",
     "agent-skills",
-    "claude-skills",
-    "claude-code-skill",
     "open-source",
-    "codex-skills",
-    "chatgpt-skills",
-    "gemini-skills",
-    "cursor-skills",
-    "copilot-skills",
     "ai-agent-skills",
-    "xtarvrse"
+    "xtarvrse",
+    "ai-assistant",
+    "agent-skill",
+    "skill-md",
+    "ai-coding-agent"
   ],
   "social_preview": "assets/social-preview.png"
 }
