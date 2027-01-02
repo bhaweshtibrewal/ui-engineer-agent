@@ -593,7 +593,7 @@ def _with_crew_profile(argv):
             i += 1
     keys = {**_read_crew_keys(path), **_read_crew_keys(path.parent / (CREW_SLUG + ".md"))}
     for key, flag in CREW_KEYS.items():
-        if key in keys and not {"-h", "--help"} & set(rest) and not any(x == flag or x.startswith(flag + "=") for x in rest):
+        if key in keys and not {"-h", "--help"} & set(rest) and not any(len(x) > 2 and flag.startswith(x.split("=")[0]) for x in rest):
             rest += [flag, keys[key]]
     return rest
 

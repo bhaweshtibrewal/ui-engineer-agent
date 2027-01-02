@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/bhaweshtibrewal/ui-engineer-agent"
 url: "https://github.com/bhaweshtibrewal/ai-agents"
 license: Apache-2.0
-version: "0.5.4"
+version: "0.5.5"
 date-released: 2027-01-02
 keywords:
   - "AI design system engineer"
