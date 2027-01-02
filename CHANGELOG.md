@@ -2,6 +2,15 @@
 
 All notable changes to UI engineer are listed here. Versions follow semantic versioning.
 
+## v0.5.3
+
+- `literal_colours.py` reads a value that runs over several lines. Before, every colour in a gradient or shadow written on its own line was missed without a word.
+- A colour kept in a name such as `solid` or `photo` is found. Before, it was taken for an id.
+- All 148 CSS colour names are found, not only 20. A font, an animation or a grid area with the name of a colour is left alone.
+- Palette classes for one side such as `border-t-red-500` and `ring-offset-white` are found.
+- `a:hover #fade {` and code commented out with `//` in SCSS or Less no longer count as colours.
+- `contrast.py` treats `--icon-bg` and `--label-background` as surfaces. Before, they were checked as if they were text. It also reads all CSS colour names.
+
 ## v0.5.2
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

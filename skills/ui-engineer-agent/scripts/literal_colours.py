@@ -36,25 +36,32 @@ FUNC = r"(?:rgba?|hsla?|oklch|oklab)\([^()\n]*\)"
 HEX = r"#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])"
 NAMES = "|".join(n for n in contrast.NAMED if n != "transparent")
 FAMILIES = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose"
-PALETTE = re.compile(rf"(?<![\w-])((?:text|bg|border|ring|fill|stroke|from|via|to|divide|outline|decoration|placeholder|caret|accent|shadow)-"
+PALETTE = re.compile(rf"(?<![\w-])((?:text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|divide(?:-[xy])?|outline|decoration|placeholder|caret|accent|shadow)-"
                      rf"(?:(?:{FAMILIES})-\d{{2,3}}|white|black))(?![\w-])")
+
+
+DELIM = re.compile(r"[;}]|(?<!#)\{")  # where a CSS declaration or selector begins and ends
+NO_COLOUR = re.compile(r"\s*(?:font|animation|grid|content|transition|will-change|counter|quotes|list-style|container|view-transition)", re.I)
 
 
 def blank(m):
     return re.sub(r"[^\n]", " ", m.group(0))
 
 
-def strip_comments(text, css):
+def strip_comments(text, css, scss=False):
     keep = r"(?!(?:(?!\*/).)*colour-ok:)"
     text = re.sub(rf"/\*{keep}.*?\*/", blank, text, flags=re.S)
     text = re.sub(r"<!--(?!(?:(?!-->).)*colour-ok:).*?-->", blank, text, flags=re.S)
+    if scss:
+        text = re.sub(r"(?m)(?<![:\"'\w/(])//(?!.*colour-ok:).*$", blank, text)
     if not css:
         text = re.sub(r"(?m)(?<![:\"'\w/])//(?!.*colour-ok:).*$", blank, text)
     return re.sub(r"url\(\s*([\"']?)data:.*?\1\s*\)", blank, text, flags=re.S)
 
 
-def literals(line, css):
-    """[(literal, role)] on one line. role is text, surface or ''."""
+def literals(line, css, above="", ends_in=""):
+    """[(literal, role)] on one line. role is text, surface or ''. above: what stands before this line in the same CSS
+    declaration. ends_in: the ; { or } that comes first after this line."""
     out, taken = [], []
     pats = [re.compile(FUNC, re.I), re.compile(HEX)]
     if css:
@@ -64,18 +71,20 @@ def literals(line, css):
             a, before = m.start(), line[:m.start()]
             if any(x <= a < y for x, y in taken) or "var(" in m.group(0):
                 continue
-            if m.group(0)[0] == "#":
-                if css and ":" not in before.split("{")[-1].split(";")[-1]:
+            if css and pat is not pats[0]:
+                decl, end = DELIM.split(above + before)[-1], DELIM.search(line, m.end())
+                if ":" not in decl or (end.group(0) if end else ends_in) == "{" and not decl.lstrip().startswith("@"):
                     continue  # an id selector such as #fade
-                if re.search(r"(?:href|to|id|for|xlink:href|aria-\w+)\s*=\s*[{\"'`]*[^\"'`\s]*$|url\([\"']?$|(?:querySelector|closest|matches|\$)\w*\([\"'`][^\"'`]*$|&$", before):
+                if m.group(0)[0] != "#" and NO_COLOUR.match(decl):
+                    continue  # a font, an animation or an area with the name of a colour
+            if m.group(0)[0] == "#":
+                if re.search(r"(?<![A-Za-z0-9_])(?:href|to|id|for|xlink:href|aria-\w+)\s*=\s*[{\"'`]*[^\"'`\s]*$|url\([\"']?$|(?:querySelector|closest|matches|\$)\w*\([\"'`][^\"'`]*$|&$", before):
                     continue
                 if not css and not re.search(r"[\"'`\[(:,_]\s*$|(?:gradient|shadow|solid|dashed|dotted)[^\"'`]*$", before):
                     continue  # "ticket #1234" in running text
                 if not css and m.group(0)[1:].isdigit() and len(m.group(0)) < 7 and not re.search(
                         r"[\"'`\[:]\s*$|(?:gradient|shadow|solid|dashed|dotted)[^\"'`]*$", before):
                     continue
-            elif css and pat is pats[-1] and len(pats) == 3 and ":" not in before.split("{")[-1].split(";")[-1]:
-                continue
             decl = re.split(r"[;{\s\"'`]", before.rstrip("[ :\"'`"))[-1].lower()
             role = "surface" if re.search(r"background|bg-?$|bg-\[?$", decl) else "text" if re.search(r"(?<!-)color$|text-?$", decl) else ""
             taken.append((a, m.end()))
@@ -159,10 +168,19 @@ def main(argv=None):
             continue
         seen += 1
         css = f.suffix.lower() in CSS
-        inside_style = False
-        for i, line in enumerate(strip_comments(text, css).splitlines(), 1):
+        inside_style, above, lines = False, "", strip_comments(text, css, f.suffix.lower() in CSS - {".css"}).splitlines()
+        ends = [""] * (len(lines) + 1)  # the first ; { or } after each line
+        for i in range(len(lines) - 1, 0, -1):
+            first = DELIM.search(lines[i])
+            ends[i] = first.group(0) if first else ends[i + 1]
+        for i, line in enumerate(lines, 1):
             inside_style = (inside_style or "<style" in line) and "</style" not in line
-            found = literals(line, css or inside_style)
+            if f.suffix.lower() == ".sass":  # no ; and no braces: each line stands alone
+                found = literals(line, css)
+            else:
+                found = literals(line, css or inside_style, above, ends[i])
+            parts = DELIM.split(line)
+            above = (above if len(parts) == 1 else "") + parts[-1] + " "
             if "colour-ok:" in line:
                 allowed += len(found)
                 continue

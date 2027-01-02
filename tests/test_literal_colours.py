@@ -74,3 +74,33 @@ def test_worked_example_is_what_the_scripts_print():
                 ["contrast.py", "scripts/sample-app/tokens.css", "--only-fail", "--suggest"]):
         r = subprocess.run([sys.executable, "-I", str(SKILL / "scripts" / cmd[0]), *cmd[1:]], capture_output=True, text=True, cwd=SKILL)
         assert r.returncode == 1 and r.stdout.strip() in doc, r.stdout
+
+
+def test_a_value_over_several_lines_is_read():
+    code, out = run({"a.css": ".a{\n  background: linear-gradient(\n    #ff0000 0%,\n    navy 100%\n  );\n  box-shadow:\n    0 1px 2px #abcdef;\n}"})
+    assert "#ff0000" in out and "| navy |" in out and "#abcdef" in out and "3 colours" in out, out
+
+
+def test_an_id_selector_is_no_colour():
+    code, out = run({"a.css": "a:hover #fade { gap: 0 }\na:hover,\n#bad,\n#add:focus #ace { gap: 0 }\n.x { &:hover #cab { gap: 0 } }"})
+    assert code == 0, out
+
+
+def test_commented_out_code_in_scss_is_no_colour():
+    code, out = run({"b.scss": "// color: #abcdef;\n.b { gap: 0 } // once: red\n.c { background: url(//cdn.example/x.png) #123456 }"})
+    assert "1 colours" in out and "#123456" in out, out
+
+
+def test_names_that_end_in_id_or_to_are_not_ids():
+    code, out = run({"c.tsx": 'const solid = "#123456"; const photo = "#654321";\n<i id="#abc" data-to="#abc" />'})
+    assert "2 colours" in out and "#123456" in out and "#654321" in out, out
+
+
+def test_every_css_colour_name_is_found_but_not_in_a_font_name():
+    code, out = run({"a.css": ".t{color: tomato;border:1px solid lightgray;background:RebeccaPurple}\n.u{font-family: Red Hat Display;animation: snow 3s;grid-area: gold;content:\"Red\"}"})
+    assert "3 colours" in out and "tomato" in out and "lightgray" in out and "rebeccapurple" in out, out
+
+
+def test_palette_classes_for_one_side():
+    code, out = run({"c.tsx": '<i className="border-t-red-500 border-x-white divide-y-gray-200 ring-offset-white border-t-2" />'})
+    assert all(x in out for x in ("border-t-red-500", "border-x-white", "ring-offset-white")) and "border-t-2" not in out, out

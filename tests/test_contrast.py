@@ -219,3 +219,15 @@ def test_scripts_run_with_no_crew_folder():
             r = subprocess.run([sys.executable, "-I", str(s), "--help"], capture_output=True, text=True, cwd=tmp, timeout=60)
             assert r.returncode == 0, (s.name, r.stderr)
         assert not os.path.exists(os.path.join(tmp, ".crew"))
+
+
+def test_the_background_of_an_icon_or_label_is_a_surface():
+    assert [contrast.role_of(n) for n in ("--icon-bg", "--label-background", "--text-selection-bg")] == ["surface"] * 3
+    assert [contrast.role_of(n) for n in ("--on-background", "--text-on-bg", "--bg-text", "--background-foreground")] == ["text"] * 4
+    code, out, _ = run(":root{--bg:#fff;--text:#111;--icon-bg:#eee}")
+    assert code == 0 and "--text | --icon-bg" in out, out
+
+
+def test_every_css_colour_name_is_read():
+    assert contrast.parse_colour("Tomato")[:3] == (255, 99, 71) and contrast.parse_colour("rebeccapurple")[:3] == (102, 51, 153)
+    assert contrast.parse_colour("currentColor") is None and contrast.parse_colour("tomatoes") is None
